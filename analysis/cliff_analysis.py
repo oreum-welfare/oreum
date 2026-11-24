@@ -36,6 +36,7 @@ def run_all() -> list[dict]:
             max_income = round(m * RANGE / STEP) * STEP
             df, elig = simulate(hh, max_income, STEP, include_inkind=True)
             cliffs = find_cliffs(df, elig)
+            cash_cliffs = find_cliffs(df, elig, col="disposable_cash")  # 감면·현물 환산 가치를 빼고 현금만으로 본 절벽
             for c in cliffs:
                 c["pct"] = c["income"] / m * 100
             incomes = df["income"].tolist()
@@ -50,7 +51,7 @@ def run_all() -> list[dict]:
             max_cliff = max(cliffs, key=lambda c: c["drop"]) if cliffs else None
             cases.append({
                 "type": t["label"], "region": region, "size": hh.size, "median": m,
-                "cliffs": cliffs, "endings": endings, "retained": retained, "max_cliff": max_cliff,
+                "cliffs": cliffs, "cash_cliffs": cash_cliffs, "endings": endings, "retained": retained, "max_cliff": max_cliff,
                 "loss_zones": sum(1 for r in retained if r < 0),
             })
     return cases
@@ -62,7 +63,7 @@ def save(cases: list[dict]) -> None:
         w = csv.writer(f)
         w.writerow(["가구유형", "지역", "가구원수", "기준중위소득", "절벽수", "첫절벽_소득", "첫절벽_중위%",
                     "최대손해", "최대손해_소득", "최대손해_중위%", "최대손해_사라지는혜택", "10만원더벌때_최악",
-                    "10만원더벌때_평균증가액"])
+                    "10만원더벌때_평균증가액", "절벽수_현금기준", "최대손해_현금기준"])
         for c in cases:
             first, mc = (c["cliffs"][0] if c["cliffs"] else None), c["max_cliff"]
             w.writerow([
@@ -71,13 +72,14 @@ def save(cases: list[dict]) -> None:
                 round(mc["drop"]) if mc else "", mc["income"] if mc else "", round(mc["pct"], 1) if mc else "",
                 ", ".join(mc["lost"]) if mc else "", round(min(c["retained"])),
                 round(sum(c["retained"]) / len(c["retained"])),
+                len(c["cash_cliffs"]), round(max((x["drop"] for x in c["cash_cliffs"]), default=0)),
             ])
     with open(OUT / "benefit_endings.csv", "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(["가구유형", "지역", "혜택", "끊기는_월소득", "중위%", "5%구간"])
         for c in cases:
             for e in c["endings"]:
-                b = min(19, max(0, math.ceil(e["pct"] / 5) - 1))
+                b = min(RANGE * 20 - 1, max(0, math.ceil(e["pct"] / 5) - 1))  # 0~200%를 5% 구간 40개로
                 w.writerow([c["type"], c["region"], e["name"], e["income"], round(e["pct"], 1), f"{b * 5}~{b * 5 + 5}%"])
 
 
@@ -90,6 +92,8 @@ def report(cases: list[dict]) -> None:
     best = max(((frm, sum(1 for e in ends if frm < e["pct"] <= frm + 10)) for frm in range(0, RANGE * 100 - 9)), key=lambda x: x[1])
     print(f"혜택이 끊기는 지점 {len(ends)}개 중 {best[1] / len(ends):.0%}({best[1]}개)가 근로소득 기준 중위 {best[0]}~{best[0] + 10}% 구간")
     print(f"10만 원을 더 벌어도 손해인 구간이 있는 경우: {sum(1 for c in cases if c['loss_zones'])}/{len(cases)}")
+    print(f"현금만으로 본 절벽(감면·현물 환산 제외): {sum(len(c['cash_cliffs']) for c in cases)}곳 "
+          f"(감면·현물 포함 {sum(len(c['cliffs']) for c in cases)}곳)")
     for r in REGIONS:
         cs = [c for c in cases if c["region"] == r and c["max_cliff"]]
         avg = sum(c["max_cliff"]["drop"] for c in cs) / len(cs) if cs else 0

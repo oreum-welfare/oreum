@@ -403,21 +403,23 @@ export function createEngine(data) {
 
   // 소득 0원부터 maxIncome까지 step 단위로 계산
   function simulate(hh, maxIncome, step = 10000, includeInkind = true) {
-    const incomes = [], disposable = [], elig = [], rows = [];
+    // disposable: 월급 + 센 혜택(감면·현물 포함 여부는 includeInkind) / cashDisposable: 월급 + 현금 혜택만 / inkindValue: 감면·현물 환산 가치
+    const incomes = [], disposable = [], cashDisposable = [], inkindValue = [], elig = [], rows = [];
     const names = new Set();
     for (let inc = 0; inc <= maxIncome; inc += step) {
       const bs = evaluate(hh, inc);
       const row = {};
-      let total = 0;
+      let total = 0, cash = 0, inkind = 0;
       for (const b of bs) {
         if (counted(b, includeInkind)) { row[b.id] = b.monthly; total += b.monthly; names.add(b.id); }
+        if (b.kind === "cash") cash += b.monthly; else if (b.kind === "inkind") inkind += b.monthly;
       }
-      incomes.push(inc); rows.push(row); disposable.push(inc + total);
+      incomes.push(inc); rows.push(row); disposable.push(inc + total); cashDisposable.push(inc + cash); inkindValue.push(inkind);
       elig.push(new Set(bs.map((b) => b.name)));
     }
     const series = {};
     for (const id of names) series[id] = rows.map((r) => r[id] ?? 0);
-    return { incomes, series, disposable, elig, step };
+    return { incomes, series, disposable, cashDisposable, inkindValue, elig, step };
   }
 
   // 소득이 한 단계 늘었는데 '근로소득 + 혜택' 합계가 줄어드는 지점

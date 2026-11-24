@@ -39,6 +39,8 @@ export default function Result({ data, hh, income, r, includeInkind, setIncludeI
   const hasAssets = hh.housingAsset + hh.financialAsset + hh.debt > 0;
   const soonLost = new Set(cliff?.lost || []);
   const pct = maxIncome ? (cmp / maxIncome) * 100 : 0;
+  // 현금으로 받는 혜택과 감면·현물(의료급여·통신요금 감면 등)의 환산 가치를 나눠서
+  const split = benefits.reduce((s, b) => (b.kind === "cash" ? { ...s, cash: s.cash + b.monthly } : b.kind === "inkind" ? { ...s, inkind: s.inkind + b.monthly } : s), { cash: 0, inkind: 0 });
   const focus = curLoss ? { income: curLoss.cliff.income, recover: curLoss.recover } : cliff ? { income: cliff.income, recover: cliff.recover } : null;
   const top = benefits.filter((b) => b.kind !== "access" && b.monthly > 0).sort((a, b) => b.monthly - a.monthly).slice(0, 3); // 혜택 미리보기 (큰 금액 3개)
 
@@ -55,6 +57,7 @@ export default function Result({ data, hh, income, r, includeInkind, setIncludeI
             ? <p className="big">월 {manwon(total)} 원</p>
             : <p className="big" style={{ fontSize: 30 }}>받을 수 있는 복지가 없어요</p>}
           <p className="desc" style={{ margin: 0 }}>{inc > 0 ? `월급 ${manwon(inc)} 원 기준` : "근로소득 0원 기준"}</p>
+          {includeInkind && split.inkind > 0 && total > 0 && <p className="split-line">현금 월 {manwon(split.cash)} 원 · 감면·현물 환산 월 {manwon(split.inkind)} 원</p>}
           {!hasAssets && total > 0 && <p className="asset-hint">재산 0원으로 계산했어요 · <button type="button" className="link-btn" onClick={() => onEdit(4)}>재산 넣기</button></p>}
           {!localReady(data, hh.region) && <p className="notice">{short(hh.region)}의 지자체 자체 혜택은 아직 반영되지 않았어요. 전국 공통인 중앙 제도만 계산했어요.</p>}
           {r.capped && <p className="notice">입력한 소득(월 {manwon(income)} 원)이 너무 커서, 계산할 수 있는 가장 큰 소득(월 {manwon(maxIncome)} 원) 기준으로 보여 드려요.</p>}
@@ -162,7 +165,7 @@ export default function Result({ data, hh, income, r, includeInkind, setIncludeI
       </div>
 
 
-      {sheet === "benefits" && <BenefitsSheet {...{ data, benefits, total, inc, soonLost, hasAssets, includeInkind, setIncludeInkind, close }} />}
+      {sheet === "benefits" && <BenefitsSheet {...{ data, benefits, total, split, inc, soonLost, hasAssets, includeInkind, setIncludeInkind, close }} />}
       {sheet === "cliff" && cliff && <CliffSheet cliff={cliff} cliffs={r.cliffs} m={r.m} close={close} />}
       {sheet === "path" && <PathSheet programs={r.programs} cliff={cliff} curLoss={curLoss} gains={r.gains} close={close} />}
       {sheet === "region" && <RegionSheet data={data} regions={r.regions} hh={hh} close={close} />}
@@ -171,12 +174,17 @@ export default function Result({ data, hh, income, r, includeInkind, setIncludeI
   );
 }
 
-function BenefitsSheet({ data, benefits, total, inc, soonLost, hasAssets, includeInkind, setIncludeInkind, close }) {
+function BenefitsSheet({ data, benefits, total, split, inc, soonLost, hasAssets, includeInkind, setIncludeInkind, close }) {
   const [open, setOpen] = useState(null);
   return (
     <Sheet title={`받는 혜택 ${benefits.length}가지`} sub={`월 ${manwon(inc)} 원을 벌 때 · 눌러서 근거 보기`} onClose={close}>
       <div className="sum"><span>혜택 합계</span><b>{won(total)}</b></div>
+      {includeInkind && split.inkind > 0 && <>
+        <div className="sum sub" style={{ marginTop: 0 }}><span>· 현금으로 받는 혜택</span><b>{won(split.cash)}</b></div>
+        <div className="sum sub" style={{ marginTop: 0 }}><span>· 감면·현물 환산 가치 (통장에 들어오지 않음)</span><b>{won(split.inkind)}</b></div>
+      </>}
       <div className="sum" style={{ marginTop: 0 }}><span>월급 + 혜택 (생활비)</span><b>{won(inc + total)}</b></div>
+      {includeInkind && split.inkind > 0 && <div className="sum sub" style={{ marginTop: 0 }}><span>· 현금만 (월급 + 현금 혜택)</span><b>{won(inc + split.cash)}</b></div>}
       {!benefits.length && <p className="note">이 소득에서 받을 수 있는 혜택이 없어요.</p>}
       <ul className="list">
         {benefits.map((b) => {

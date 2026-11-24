@@ -435,7 +435,9 @@ def _fill_note(note: str, vars_: dict) -> str:
 
 def simulate(hh: Household, max_income: int, step: int = 10_000,
              include_inkind: bool = True) -> tuple[pd.DataFrame, list[set[str]]]:
-    rows, elig = [], []
+    """disposable = 월급 + 센 혜택(감면·현물은 include_inkind일 때), disposable_cash = 월급 + 현금 혜택만,
+    inkind_value = 감면·현물 환산 가치 (engine.js의 cashDisposable·inkindValue와 같음)"""
+    rows, elig, extra = [], [], []
     for inc in range(0, max_income + 1, step):  # 최대 소득을 넘지 않음 (engine.js와 같음)
         bs = evaluate(hh, inc)
         row = {"income": inc}
@@ -443,18 +445,21 @@ def simulate(hh: Household, max_income: int, step: int = 10_000,
             if b.kind == "cash" or (include_inkind and b.kind == "inkind"):
                 row[b.name] = b.monthly
         rows.append(row)
+        extra.append((sum(b.monthly for b in bs if b.kind == "cash"), sum(b.monthly for b in bs if b.kind == "inkind")))
         elig.append({b.name for b in bs})
     df = pd.DataFrame(rows).fillna(0.0)
     cols = [c for c in df.columns if c != "income"]
     df["benefit_total"] = df[cols].sum(axis=1)
     df["disposable"] = df["income"] + df["benefit_total"]
+    df["disposable_cash"] = df["income"] + [c for c, _ in extra]
+    df["inkind_value"] = [k for _, k in extra]
     return df, elig
 
 
-def find_cliffs(df: pd.DataFrame, elig: list[set[str]], min_drop: float = 1_000) -> list[dict]:
-    """소득이 한 단계 늘었는데 '근로소득 + 혜택' 합계가 줄어드는 지점."""
+def find_cliffs(df: pd.DataFrame, elig: list[set[str]], min_drop: float = 1_000, col: str = "disposable") -> list[dict]:
+    """소득이 한 단계 늘었는데 '근로소득 + 혜택' 합계가 줄어드는 지점. col="disposable_cash"면 현금만으로 본 절벽."""
     cliffs = []
-    disp = df["disposable"].tolist()
+    disp = df[col].tolist()
     inc = df["income"].tolist()
     for i in range(1, len(df)):
         drop = disp[i - 1] - disp[i]
