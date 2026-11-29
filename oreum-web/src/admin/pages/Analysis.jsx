@@ -52,7 +52,9 @@ function runAll(data, engine) {
       }
       const k = EXTRA / STEP;
       const retained = sim.incomes.slice(0, -k).map((_, i) => sim.disposable[i + k] - sim.disposable[i]);
-      cases.push({ type: t, region, size: engine.derive(hh).size, m, sim, cliffs, cliffCauses, endings, retained,
+      // 감면·현물(의료급여·통신요금 감면 등) 환산 가치를 빼고, 월급 + 현금 혜택만으로 본 절벽
+      const cashCliffs = engine.findCliffs({ ...sim, disposable: sim.cashDisposable });
+      cases.push({ type: t, region, size: engine.derive(hh).size, m, sim, cliffs, cashCliffs, cliffCauses, endings, retained,
         maxCliff: cliffs.reduce((a, c) => (!a || c.drop > a.drop ? c : a), null),
         worst: Math.min(...retained), lossZones: retained.filter((r) => r < 0).length });
     }
@@ -221,6 +223,7 @@ function Findings({ all }) {
       {ends.length > 0 && <li>혜택이 끊기는 지점 {ends.length}개 중 <b>{Math.round((win.count / ends.length) * 100)}%({win.count}개)가 근로소득 기준 중위소득 {win.from}~{win.from + 10}% 구간</b>에 몰려 있습니다. (근로소득공제 때문에 소득인정액 기준으로는 그보다 낮은 구간입니다.)</li>}
       <li>12가지 경우 중 <b>{cases.filter((c) => c.lossZones > 0).length}가지</b>에서 '10만 원을 더 벌어도 오히려 손해'인 소득 구간이 있습니다.</li>
       <li><b>제도 개선 효과:</b> 기준선에서 끊기는 혜택(수급 자격에 묶인 혜택·기초연금 등)을 기준선에서 한 번에 끊지 않고 중위소득 10%p 구간에서 서서히 줄이면, 절벽이 {cases.reduce((s, c) => s + c.cliffs.length, 0)}개에서 <b>{policy.after}개</b>로, 가장 큰 손해가 {won(top?.maxCliff.drop ?? 0)}에서 <b>{won(policy.max)}</b>으로 줄어듭니다 (⑤).</li>
+      <li><b>현금만 보면:</b> 위 절벽은 의료급여·통신요금 감면 같은 감면·현물의 환산 가치까지 포함해 센 것입니다. 통장에 들어오는 현금(월급 + 현금 혜택)만 보면 절벽은 {totalCliffs}곳 중 <b>{cases.reduce((s, c) => s + c.cashCliffs.length, 0)}곳</b>이고, 가장 큰 절벽은 {won(Math.max(0, ...cases.flatMap((c) => c.cashCliffs.map((x) => x.drop))))}입니다.</li>
       <li>지역별 비교: {byRegion.map((x, i) => <span key={x.r}>{i > 0 && " · "}<b>{x.r}</b> 절벽 {x.cnt}개, 가장 큰 절벽 평균 {won(x.avg)}</span>)}.</li>
     </ol>
     </section>
@@ -1172,7 +1175,7 @@ export default function Analysis() {
         <Group id="an-detail" no="02" title="상세 데이터" desc="가구 유형·지역별 계산 결과와 소득별 변화" />
         <section className="card" id="an-table">
           <h2 className="card-title">① 가구 유형 × 지역별 절벽 요약</h2>
-          <p className="hint">절벽 = 소득이 1만 원 늘었는데 '근로소득 + 혜택' 합계가 줄어드는 지점.</p>
+          <p className="hint">절벽 = 소득이 1만 원 늘었는데 '근로소득 + 혜택' 합계가 줄어드는 지점. 혜택에는 감면·현물(의료급여·통신요금 감면 등)의 환산 가치도 포함해요.</p>
           <Summary cases={all.cases} />
         </section>
         <section className="card" id="an-curve">
