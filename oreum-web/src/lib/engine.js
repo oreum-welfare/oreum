@@ -26,6 +26,15 @@ export function createEngine(data) {
 
   // 입력값 정리: 자녀 수·나이는 0 이상의 정수(소수·음수·빈 값이면 NaN이 퍼짐), 배우자가 있으면 한부모 가구가 아님
   // 출생 순위는 1~4(넷째 이상), 셋째 이상 자녀(7~18세)는 자녀가 3명 이상이고 초·중·고 자녀가 있을 때만
+  // 셋째 자녀의 학년: 자녀를 나이 많은 순(고 → 중 → 초 → 영유아)으로 세웠을 때 세 번째 자녀. 없으면 null
+  // 셋째가 영유아면 그 뒤 자녀도 모두 영유아라 '셋째 이상 7~18세'가 없다
+  const thirdChildGroup = (k) => {
+    const order = [["high", k.high], ["middle", k.middle], ["elem", k.elem], ["infants", k.infants]];
+    let n = 0;
+    for (const [g, c] of order) { n += c; if (n >= 3) return g; }
+    return null;
+  };
+
   function normalize(hh) {
     const int = (v) => Math.max(0, Math.floor(Number(v) || 0));
     const kids = { infants: int(hh.infants), elem: int(hh.elem), middle: int(hh.middle), high: int(hh.high) };
@@ -38,7 +47,7 @@ export function createEngine(data) {
       residenceMonths: int(hh.residenceMonths),
       housingAsset: Math.max(0, Number(hh.housingAsset) || 0), financialAsset: Math.max(0, Number(hh.financialAsset) || 0),
       debt: Math.max(0, Number(hh.debt) || 0), // 음수 재산·부채로 소득환산액이 마이너스가 되지 않게
-      thirdChild7to18: Boolean(hh.thirdChild7to18 && children >= 3 && kids.elem + kids.middle + kids.high >= 1),
+      thirdChild7to18: Boolean(hh.thirdChild7to18 && ["elem", "middle", "high"].includes(thirdChildGroup(kids))),
       singleParent: Boolean(hh.singleParent && !hh.spouse),
       spouse65: Boolean(hh.spouse && hh.spouse65), dualEarner: Boolean(hh.spouse && hh.dualEarner),
     };
@@ -390,8 +399,8 @@ export function createEngine(data) {
       return { monthly: amt, vars: { amount: won(amt), months, lump: won(P[a.lump_param] ?? 0) } };
     }
     if (a.type === "child_band_annual") {
-      // 셋째(막내 쪽)의 나이를 알 수 없어, 초·중학생이 있으면 7~15세, 고등학생만 있으면 16~18세 금액으로 본다
-      const band = hh.elem + hh.middle > 0 ? "7-15" : "16-18";
+      // 셋째 자녀(나이 많은 순으로 세 번째)가 고등학생이면 16~18세, 초·중학생이면 7~15세 금액
+      const band = thirdChildGroup(hh) === "high" ? "16-18" : "7-15";
       const annual = P[a.param][band];
       return { monthly: annual / 12, vars: { annual_man: won(annual / 10000), band_label: band === "7-15" ? "7~15세" : "16~18세" } };
     }

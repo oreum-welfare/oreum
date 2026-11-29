@@ -186,6 +186,16 @@ def _asset_incomes(hh: Household, region: dict) -> tuple[float, float, float]:
 # ---------------------------------------------------------------------------
 # 판정
 # ---------------------------------------------------------------------------
+def third_child_group(infants: int, elem: int, middle: int, high: int) -> str | None:
+    """나이 많은 순(고 → 중 → 초 → 영유아)으로 세웠을 때 세 번째 자녀의 학년. 없으면 None (engine.js thirdChildGroup과 같음)"""
+    n = 0
+    for g, c in (("high", high), ("middle", middle), ("elem", elem), ("infants", infants)):
+        n += c
+        if n >= 3:
+            return g
+    return None
+
+
 def normalize(hh: Household) -> Household:
     """입력값 정리: 자녀 수·나이는 0 이상의 정수, 배우자가 있으면 한부모 가구가 아님 (engine.js normalize와 같음)."""
     def to_int(v) -> int:
@@ -200,7 +210,7 @@ def normalize(hh: Household) -> Household:
                    residence_months=to_int(hh.residence_months),
                    housing_asset=max(0.0, float(hh.housing_asset or 0)), financial_asset=max(0.0, float(hh.financial_asset or 0)),
                    debt=max(0.0, float(hh.debt or 0)),
-                   third_child_7to18=bool(hh.third_child_7to18 and sum(kids) >= 3 and sum(kids[1:]) >= 1),
+                   third_child_7to18=bool(hh.third_child_7to18 and third_child_group(*kids) in ("elem", "middle", "high")),
                    single_parent=bool(hh.single_parent and not hh.spouse),
                    spouse_65=bool(hh.spouse and hh.spouse_65), dual_earner=bool(hh.spouse and hh.dual_earner))
 
@@ -421,8 +431,8 @@ def _program_amount(a: dict, hh: Household) -> tuple[float, dict]:
         amt, months = _P[a["param"]][str(min(hh.birth_order, 4))]
         return amt, {"amount": _won(amt), "months": months, "lump": _won(_P.get(a.get("lump_param"), 0))}
     if a["type"] == "child_band_annual":
-        # 셋째의 나이를 알 수 없어, 초·중학생이 있으면 7~15세, 고등학생만 있으면 16~18세 금액 (engine.js와 같음)
-        band = "7-15" if hh.elem + hh.middle > 0 else "16-18"
+        # 셋째 자녀(나이 많은 순으로 세 번째)가 고등학생이면 16~18세, 초·중학생이면 7~15세 금액 (engine.js와 같음)
+        band = "16-18" if third_child_group(hh.infants, hh.elem, hh.middle, hh.high) == "high" else "7-15"
         annual = _P[a["param"]][band]
         return annual / 12, {"annual_man": _won(annual / 10000), "band_label": "7~15세" if band == "7-15" else "16~18세"}
     return (_P[a["param"]] if a.get("param") else a.get("monthly", 0)), {}  # fixed

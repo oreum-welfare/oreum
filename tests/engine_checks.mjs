@@ -116,6 +116,15 @@ const check = (name, ok, detail) => {
   check("다자녀 지원 연령대별 금액", Math.round(highOnly * 12) === P.gs_multichild_annual["16-18"] && Math.round(mixed * 12) === P.gs_multichild_annual["7-15"], `고등만 ${Math.round(highOnly)}원/월, 혼합 ${Math.round(mixed)}원/월`);
 }
 
+// 11-2. 경산 다자녀: 셋째(나이 많은 순으로 세 번째) 자녀 기준. 셋째가 영유아면 대상 아님, 고등 셋 + 초등 하나면 셋째는 고등학생
+{
+  const infantThird = eng.evaluate(hh({ thirdChild7to18: true, high: 2, infants: 1 }), 0).some((b) => b.id === "gs_multichild");
+  const fourth = amount(hh({ thirdChild7to18: true, high: 3, elem: 1 }), 0, "gs_multichild");
+  const elemThird = amount(hh({ thirdChild7to18: true, high: 2, elem: 1, infants: 1 }), 0, "gs_multichild");
+  check("다자녀 지원은 셋째 자녀의 학년으로 판단", !infantThird && Math.round(fourth * 12) === P.gs_multichild_annual["16-18"] && Math.round(elemThird * 12) === P.gs_multichild_annual["7-15"],
+    `셋째 영유아 ${infantThird ? "대상(오류)" : "대상 아님"}, 고3+초1 ${Math.round(fourth * 12)}원/년, 고2+초1+영1 ${Math.round(elemThird * 12)}원/년`);
+}
+
 // 12. 65세 이상 중증장애인 + 기초연금 수급: 장애인연금 부가급여 계속
 {
   const elder = amount(hh({ age: 70, severeDisabled: true }), 0, "dis_pension");
