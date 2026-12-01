@@ -14,6 +14,11 @@ const FIELDS = [
   ["housingAsset", "ha", "man"], ["financialAsset", "fa", "man"], ["debt", "debt", "man"],
 ];
 
+// 주소로 들어온 숫자는 질문 화면에서 고를 수 있는 범위로 맞춘다
+// (주소를 직접 고쳐 자녀 수천 명 같은 값을 넣으면 계산이 오래 걸려 화면이 멈출 수 있다)
+const LIMITS = { age: [19, 100], infants: [0, 5], elem: [0, 5], middle: [0, 5], high: [0, 5], birthOrder: [1, 4], residenceMonths: [0, 600] };
+const clamp = (k, n) => (LIMITS[k] ? Math.min(LIMITS[k][1], Math.max(LIMITS[k][0], n)) : n);
+
 export function encodeState({ hh, income, compare, includeInkind, preset }, defaults) {
   const q = new URLSearchParams();
   q.set("r", REGION_CODE[hh.region] || hh.region || "gs");
@@ -39,7 +44,7 @@ export function decodeState(params, defaults) {
     if (type === "bool") hh[k] = raw === "1";
     else {
       const n = Number(raw);
-      if (Number.isFinite(n) && n >= 0) hh[k] = type === "man" ? Math.round(n * 10000) : Math.round(n);
+      if (Number.isFinite(n) && n >= 0) hh[k] = type === "man" ? Math.round(n * 10000) : clamp(k, Math.round(n));
     }
   }
   if (hh.spouse) hh.singleParent = false; // 배우자가 있으면 한부모 가구가 아님 (engine normalize와 같게)

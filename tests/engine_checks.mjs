@@ -216,6 +216,16 @@ const check = (name, ok, detail) => {
     !has(extra({ conditions: [{ field: "other", op: "==", value: "x", group: "" }] }), seoulSenior));
 }
 
+// 주소 입력값 상한: 질문 화면에서 고를 수 있는 범위로 맞춘다 (주소를 고쳐 큰 값을 넣어도 화면이 멈추지 않게)
+{
+  const { decodeState } = await import(pathToFileURL(join(root, "oreum-web/src/lib/urlState.js")));
+  const st = decodeState(new URLSearchParams("r=gs&age=500&el=10000&inf=7&bo=9&res=99999&inc=300"), { ...BASE });
+  const ok = st.hh.age === 100 && st.hh.elem === 5 && st.hh.infants === 5 && st.hh.birthOrder === 4 && st.hh.residenceMonths === 600 && st.income === 3000000;
+  const low = decodeState(new URLSearchParams("r=gs&age=3&bo=0"), { ...BASE }).hh;
+  check("주소 입력값은 질문 화면 범위로 (나이 19~100, 자녀 0~5, 출생 순위 1~4, 거주 0~600개월)", ok && low.age === 19 && low.birthOrder === 1,
+    `나이 ${st.hh.age}, 초등 ${st.hh.elem}, 영유아 ${st.hh.infants}, 순위 ${st.hh.birthOrder}, 거주 ${st.hh.residenceMonths}`);
+}
+
 if (bad) {
   console.error(`${bad}개 검사 실패`);
   process.exit(1);
