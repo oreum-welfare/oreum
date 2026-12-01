@@ -262,7 +262,8 @@ def evaluate(hh: Household, earned: float) -> list[Benefit]:
                            "중위 32% − 소득인정액 (기초연금은 소득으로 차감됨)"))
 
     # 의료급여: 일반 근로소득공제 30%는 생계·주거·교육급여에만 적용. 의료급여는 유형별 공제(34세 이하·65세 이상·장애인 등)만 (2026 사업안내)
-    ri_medical = (eval_earned * (1 - EARNED_DEDUCTION_RATE) if flat else earned) + asset_basic + bp + dp_basic
+    # 의료급여는 유형별 추가 공제(34세 이하·65세 이상·장애인)만 빼고, 일반 30% 공제는 적용하지 않는다 (2026 사업안내, engine.js와 같음)
+    ri_medical = (eval_earned if flat else earned) + asset_basic + bp + dp_basic
     medical = ri_medical <= 0.40 * m
     if medical:
         out.append(Benefit("medical", "의료급여", "중앙", "inkind", MEDICAL_VALUE_PER_PERSON * size,

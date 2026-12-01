@@ -125,6 +125,14 @@ const check = (name, ok, detail) => {
     `셋째 영유아 ${infantThird ? "대상(오류)" : "대상 아님"}, 고3+초1 ${Math.round(fourth * 12)}원/년, 고2+초1+영1 ${Math.round(elemThird * 12)}원/년`);
 }
 
+// 11-3. 의료급여: 34세 이하는 60만 원만 빼고 일반 30% 공제는 하지 않는다 (정책 확인, 2026 사업안내)
+{
+  const young = (inc) => eng.evaluate(hh({ age: 30 }), inc).some((b) => b.id === "medical");
+  const adult = (inc) => eng.evaluate(hh({ age: 40 }), inc).some((b) => b.id === "medical");
+  check("의료급여 34세 이하: 60만 원만 빼고 판정 (30세 160만 포함, 180만 제외), 40세는 그대로", young(1600000) && !young(1800000) && adult(1000000) && !adult(1200000),
+    `30세 160만 ${young(1600000)}, 30세 180만 ${young(1800000)}, 40세 100만 ${adult(1000000)}`);
+}
+
 // 12. 65세 이상 중증장애인 + 기초연금 수급: 장애인연금 부가급여 계속
 {
   const elder = amount(hh({ age: 70, severeDisabled: true }), 0, "dis_pension");
