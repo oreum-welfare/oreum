@@ -7,7 +7,7 @@
 |---|---|
 | 🖥️ 시연 앱 | https://oreum-theta.vercel.app |
 | 📊 데이터 분석 (로그인 없이 공개) | https://oreum-theta.vercel.app/data |
-| 🎬 시연 동영상 | [YouTube에서 보기](https://youtu.be/YOUTUBE_ID) |
+| 🎬 시연 동영상 | [YouTube에서 보기](https://youtu.be/X3fH_7oZhvk) (4분 54초) |
 | 📄 프로젝트 계획서 | [docs/오름_프로젝트계획서.pdf](docs/오름_프로젝트계획서.pdf) |
 | 📑 발표자료 | [docs/오름_발표자료.pptx](docs/오름_발표자료.pptx) · [PDF](docs/오름_발표자료.pdf) |
 | 💡 분석 결론·인사이트 | [analysis/INSIGHTS.md](analysis/INSIGHTS.md) |
@@ -89,9 +89,18 @@
 | 발표자료 (PDF) | [docs/오름_발표자료.pdf](docs/오름_발표자료.pdf) |
 
 ## 6. 시연 동영상
-[![오름 시연 동영상](https://img.youtube.com/vi/YOUTUBE_ID/0.jpg)](https://youtu.be/YOUTUBE_ID)
+[![오름 시연 동영상](https://img.youtube.com/vi/X3fH_7oZhvk/hqdefault.jpg)](https://youtu.be/X3fH_7oZhvk)
 
-한부모 + 자녀 2명, 경산시, 월급 300만 원 가구로 입력 → 결과(주의 구간·넘는 방법·왜 이 금액?) → 담당자의 AI 초안 검토까지 보여 줍니다 (약 1분 20초).
+▶ https://youtu.be/X3fH_7oZhvk (4분 54초, 자막 포함)
+
+| 구간 | 내용 |
+|---|---|
+| 1부 · 사용자 화면 | 한부모 + 자녀 2명, 경산시, 월급 300만 원 가구 입력 → 받을 수 있는 복지, 주의 구간, 소득별 생활비 그래프, 슬라이더 비교, 넘는 방법, '왜 이 금액?', 지역 비교, 계산 기준 |
+| 2부 · 공개 데이터 분석 | 가구 유형 × 지역 절벽 분석, 혜택이 끊기는 구간, 제도 개선 효과, AI 성능(오류 유형별 분석), AI 검수(원문과 AI 규칙 비교) |
+| 3부 · 지자체 담당자 | AI 판정 확인, 조건과 복지로 원문 나란히 비교, '신청할 때 확인' 처리, 핵심 자격을 판정할 수 없는 제도를 사유와 함께 반려 |
+| 4부 · 시스템 관리자 | 2027년 고시 기준값 변경 확인·승인(시행일부터 자동 반영), 직접 기준값 등록, 계정 관리, 감시 지역·고시 설정 |
+
+데모 모드로 녹화해 승인·반려 결정은 녹화용 브라우저에만 저장됐습니다.
 
 ## 7. 시연 앱 (배포 URL)
 React 웹 앱을 **Vercel**에 배포했습니다. (Streamlit 대신 React로 만들어 휴대폰 화면과 관리자 화면까지 하나의 앱으로 제공합니다.)
