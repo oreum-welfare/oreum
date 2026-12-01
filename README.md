@@ -105,9 +105,9 @@ React 웹 앱을 **Vercel**에 배포했습니다. (Streamlit 대신 React로 �
 ## 8. 팀원 소개
 | 이름 | 역할 | GitHub |
 |---|---|---|
-| 이채린 | [역할] | [@아이디](https://github.com/아이디) |
-| 김민서 | [역할] | [@아이디](https://github.com/아이디) |
-| 이효정 | [역할] | [@아이디](https://github.com/아이디) |
+| 이채린 | 기획, 데이터 수집·분석, 계산 엔진·웹 앱·관리자 화면 개발, AI 규칙 변환 파이프라인, 배포, 발표 | [@Chae102](https://github.com/Chae102) |
+| 김민서 | UI 수정 | [@nninseoo](https://github.com/nninseoo) |
+| 이효정 | 아이디어 제안서 작성 | [@wendygirl1336](https://github.com/wendygirl1336) |
 
 ## 9. 기술 스택
 | 영역 | 기술 |
