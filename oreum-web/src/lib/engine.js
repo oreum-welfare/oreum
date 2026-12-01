@@ -182,7 +182,8 @@ export function createEngine(data) {
     ]);
 
     // 의료급여: 일반 근로소득공제 30%는 생계·주거·교육급여에만 적용. 의료급여는 유형별 공제(34세 이하·65세 이상·장애인 등)만 (2026 사업안내)
-    const riMedical = (flat ? evalEarned * (1 - P.earned_deduction_rate) : earned) + asset.basic + bp + dpBasic;
+    // 의료급여는 유형별 추가 공제(34세 이하·65세 이상·장애인)만 빼고, 일반 30% 공제는 적용하지 않는다 (2026 사업안내, rules.py와 같음)
+    const riMedical = (flat ? evalEarned : earned) + asset.basic + bp + dpBasic;
     const medical = riMedical <= 0.4 * m;
     if (medical) add("medical", "의료급여", "중앙", "inkind", P.medical_value_per_person * size, "소득인정액 ≤ 중위 40%, 건강보험 전환 시 본인부담 추정 1인당 월 46,450원", () => [
       S("소득인정액 (의료급여 방식: 일반 30% 공제 없음)", riMedical),

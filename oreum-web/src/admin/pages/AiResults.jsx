@@ -82,7 +82,8 @@ export default function AiResults() {
   // 오류 유형별 발생 (한 서비스가 여러 유형일 수 있어 비중은 '오류 발생 수' 기준)
   const errRows = Object.keys(ERROR_LABEL).map((t) => ({ t, n: stage.services.filter((x) => x.errors.includes(t)).length })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
   const errTotal = errRows.reduce((a, r) => a + r.n, 0);
-  const needsReview = (x) => !x.ok && !store[x.id]?.done;
+  // 검수 필요 = 오답 중 AI 검수 화면에 원문이 있어 검수할 수 있는데, 아직 검수 완료하지 않은 것
+  const needsReview = (x) => !x.ok && inReview.has(x.id) && !store[x.id]?.done;
   const rows = stage.services.filter((x) => (filter === "all" || (filter === "ok" ? x.ok : filter === "bad" ? !x.ok : needsReview(x)))
     && (!errType || x.errors.includes(errType)));
   const count = { all: stage.services.length, ok: stage.services.filter((x) => x.ok).length, bad: stage.services.filter((x) => !x.ok).length, review: stage.services.filter(needsReview).length };
@@ -169,7 +170,7 @@ export default function AiResults() {
               {rows.length === 0 && <tr><td colSpan="3" className="note">조건에 맞는 서비스가 없어요.</td></tr>}
             </tbody>
           </table></div>
-          <p className="hint">서비스명을 누르면 AI 추출 결과와 정답의 차이를 볼 수 있어요. 검수 필요 = 오답 중 AI 검수 화면에서 아직 검수 완료하지 않은 것.</p>
+          <p className="hint">서비스명을 누르면 AI 추출 결과와 정답의 차이를 볼 수 있어요. 검수 필요 = 오답 중 AI 검수 화면에서 검수할 수 있는데 아직 검수 완료하지 않은 것 (학습용 13건만 검수 화면에 원문이 있어요).</p>
         </div>
 
         <div className="card">

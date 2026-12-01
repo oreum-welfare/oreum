@@ -125,6 +125,14 @@ const check = (name, ok, detail) => {
     `셋째 영유아 ${infantThird ? "대상(오류)" : "대상 아님"}, 고3+초1 ${Math.round(fourth * 12)}원/년, 고2+초1+영1 ${Math.round(elemThird * 12)}원/년`);
 }
 
+// 11-3. 의료급여: 34세 이하는 60만 원만 빼고 일반 30% 공제는 하지 않는다 (정책 확인, 2026 사업안내)
+{
+  const young = (inc) => eng.evaluate(hh({ age: 30 }), inc).some((b) => b.id === "medical");
+  const adult = (inc) => eng.evaluate(hh({ age: 40 }), inc).some((b) => b.id === "medical");
+  check("의료급여 34세 이하: 60만 원만 빼고 판정 (30세 160만 포함, 180만 제외), 40세는 그대로", young(1600000) && !young(1800000) && adult(1000000) && !adult(1200000),
+    `30세 160만 ${young(1600000)}, 30세 180만 ${young(1800000)}, 40세 100만 ${adult(1000000)}`);
+}
+
 // 12. 65세 이상 중증장애인 + 기초연금 수급: 장애인연금 부가급여 계속
 {
   const elder = amount(hh({ age: 70, severeDisabled: true }), 0, "dis_pension");
@@ -206,6 +214,16 @@ const check = (name, ok, detail) => {
   check("지자체 제도 - 시·도 단위 제도는 그 시·도 모든 시군구에 적용", has(extra({ region: undefined, sido: "서울특별시" }), { ...senior, region: "서울특별시 노원구" }));
   check("지자체 제도 - 판정할 수 없는 조건(other)이 있으면 계산하지 않음",
     !has(extra({ conditions: [{ field: "other", op: "==", value: "x", group: "" }] }), seoulSenior));
+}
+
+// 주소 입력값 상한: 질문 화면에서 고를 수 있는 범위로 맞춘다 (주소를 고쳐 큰 값을 넣어도 화면이 멈추지 않게)
+{
+  const { decodeState } = await import(pathToFileURL(join(root, "oreum-web/src/lib/urlState.js")));
+  const st = decodeState(new URLSearchParams("r=gs&age=500&el=10000&inf=7&bo=9&res=99999&inc=300"), { ...BASE });
+  const ok = st.hh.age === 100 && st.hh.elem === 5 && st.hh.infants === 5 && st.hh.birthOrder === 4 && st.hh.residenceMonths === 600 && st.income === 3000000;
+  const low = decodeState(new URLSearchParams("r=gs&age=3&bo=0"), { ...BASE }).hh;
+  check("주소 입력값은 질문 화면 범위로 (나이 19~100, 자녀 0~5, 출생 순위 1~4, 거주 0~600개월)", ok && low.age === 19 && low.birthOrder === 1,
+    `나이 ${st.hh.age}, 초등 ${st.hh.elem}, 영유아 ${st.hh.infants}, 순위 ${st.hh.birthOrder}, 거주 ${st.hh.residenceMonths}`);
 }
 
 if (bad) {
