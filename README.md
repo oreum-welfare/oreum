@@ -88,8 +88,6 @@
 | 발표자료 (PPT) | [docs/오름_발표자료.pptx](docs/오름_발표자료.pptx) |
 | 발표자료 (PDF) | [docs/오름_발표자료.pdf](docs/오름_발표자료.pdf) |
 
-> 발표자료는 2026. 11. 24 팀 발표 버전입니다. 이후 의료급여 공제를 정책대로 고쳐 절벽 수가 53곳 → 55곳으로 바뀌었고, 최신 숫자는 이 README와 프로젝트 계획서에 반영했습니다.
-
 ## 6. 시연 동영상
 [![오름 시연 동영상](https://img.youtube.com/vi/X3fH_7oZhvk/hqdefault.jpg)](https://youtu.be/X3fH_7oZhvk)
 
